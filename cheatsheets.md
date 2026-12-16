@@ -556,7 +556,7 @@ hashcat -m <mode> <hash file> -a 3 ?u?l?l?l?d?d?d?d # Mask attack: cracks hashes
 hashcat -b # Runs a benchmark of cracking speed for all (or selected) hash modes on your GPU/CPU
 hashcat -m <mode> <hash file> <wordlist> -O # Uses optimized kernels (limits password length to 31 chars but speeds up cracking)
 
-## Common Hash Modes
+### Common Hash Modes
 
 | #  | Mode   | Hash Type           | Description                                                    | Usage Example      |
 | :- | :----- | :------------------ | :------------------------------------------------------------- | :------------------|
