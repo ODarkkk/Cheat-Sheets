@@ -290,6 +290,58 @@ impacket-samrdump <domain>/<user>:<password>@<target> # Enumerates users, groups
 
 dnsenum --dnsserver <DNS server> --enum -p 0 -s 0 -f <wordlist> <target> # Brute-forces subdomains against a specific internal DNS server using a wordlist, with page size (-p) and max results (-s) disabled to return all results
 
+## dig
+
+dig <target> # Basic A record lookup, returns the domain's IPv4 address(es) using the system's default resolver
+dig <record type> <target> # Queries a specific record type (A, AAAA, MX, NS, TXT, CNAME, SOA, SRV, PTR) 
+dig @<DNS server> <target> # Queries a specific DNS server directly (e.g. an internal DC or the target's authoritative NS), bypassing the system resolver dig +noall +answer <target> # Outputs only the answer section, stripping header/footer noise (clean results for scripting) 
+dig +short <target> MX # Prints only the record values, one per line (compact output for piping) dig -x <IP address> # Reverse lookup: resolves an IP address back to a hostname (PTR record) 
+dig AXFR <target> @<DNS server> # Attempts a DNS zone transfer against a specific server — dumps all records if the server is misconfigured (rare, high-value finding) 
+dig IXFR=<serial> <target> @<DNS server> # Requests an incremental zone transfer, retrieving only records changed since the given serial number 
+dig ANY <target> @<DNS server> +nostat # Asks for all record types at once — note many resolvers rate-limit or refuse ANY, so query individual types when in doubt 
+dig +recurse +trace <target> # Traces the full delegation path from the root servers down to the authoritative answer (shows how the name resolves) 
+dig -4 <target> / dig -6 <target> # Forces IPv4-only or IPv6-only transport for the query
+
+### NSEC Zone Walking (DNSSEC)
+
+dig +dnssec NSEC <target> # Queries NSEC records of a DNSSEC-signed zone, following each NSEC chain enumerates the zone without a transfer 
+ldns-walk <target> # Automates NSEC zone walking to enumerate all records in a DNSSEC-signed zone (part of ldns tools)
+ldns-walk @<DNS server> <target> # Walks the zone against a specific authoritative server
+
+## host
+
+host <target> # Minimal A record lookup with concise output 
+host -t <record type> <target> # Queries a specific record type (mx, txt, ns, cname, srv...) host -l <target> <DNS server> # Attempts a zone transfer (AXFR), lists all records in the domain if the server allows it 
+host -a <target> # Displays all available records for the domain (verbose equivalent of -t any) 
+host <IP address> # Reverse DNS lookup for an IP address
+
+## nslookup
+
+nslookup <target> # Basic A record lookup using the default DNS server nslookup -type=mx <target> # Queries MX records (mail servers) for the domain 
+nslookup -type=txt <target> # Queries TXT records (SPF, DKIM, verification strings)
+nslookup -type=ns <target> # Queries which name servers are authoritative for the domain 
+nslookup -type=any <target> # Requests all available record types nslookup <target> <DNS server> # Queries a specific DNS server directly 
+nslookup -type=ptr <IP address> # Reverse lookup of an IP address to a hostname
+
+## dnsrecon
+
+dnsrecon -d <domain> # Standard enumeration: SOA, NS, MX, A records for the domain 
+dnsrecon -d <domain> -t axfr # Attempts zone transfers against all discovered name servers 
+dnsrecon -d <domain> -t brte -f <wordlist> # Brute-forces subdomains and hosts from a wordlist, resolving each candidate
+dnsrecon -d <domain> -t std -n <DNS server> # Runs standard enumeration against a specific DNS server (e.g. internal DC) 
+dnsrecon -r <CIDR range> # Performs reverse lookups across an entire network range, mapping IPs to hostnames dnsrecon -d <domain> -t tld # Brute-forces TLD variations of the domain (target.com, target.net, target.org...) 
+dnsrecon -d <domain> -t goo # Harvests subdomains via Google's search index (passive discovery)
+dnsrecon -d <domain> -t bing # Harvests subdomains via Bing's search index (passive discovery)
+dnsrecon -d <domain> -t crt # Gathers subdomains from Certificate Transparency logs (crt.sh)
+dnsrecon -d <domain> -t zonewalk # Attempts NSEC zone walking — walks signed (DNSSEC) zones to enumerate records
+
+## fierce
+
+fierce --domain <domain> # Enumerates DNS records and attempts zone transfer first, then recursive subdomain search 
+fierce --domain <domain> --dns-servers <DNS server> # Targets a specific DNS server for the enumeration 
+fierce --domain <domain> --subdomain-file <subdomains file> # Extends the brute-force with an additional subdomain list 
+fierce --domain <domain> --wide # Wide mode: scans discovered nearby IP ranges for additional hostnames
+
 ## RPCClient
 rpcclient -U "" <target> # Connects to the target with a null session (no credentials)
 rpcclient -U "<user>%<password>" <target> # Connects using a valid username and password
